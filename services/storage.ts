@@ -65,6 +65,10 @@ export async function saveHistory(history: ConversionHistoryItem[]) {
   await AsyncStorage.setItem(STORAGE_KEYS.history, JSON.stringify(history.slice(0, 80)));
 }
 
+export async function clearHistory() {
+  await AsyncStorage.removeItem(STORAGE_KEYS.history);
+}
+
 export async function addHistoryItem(item: ConversionHistoryItem) {
   const current = await loadHistory();
   const next = [item, ...current].slice(0, 80);

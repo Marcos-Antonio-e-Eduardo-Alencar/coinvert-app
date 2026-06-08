@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -19,13 +19,12 @@ import {
 } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
-import { LineChart } from "@/components/finance/LineChart";
 import { ThemeToggle } from "@/components/finance/ThemeToggle";
-import { CURRENCY_META, getCurrencyMeta, PERIODS } from "@/constants/currencies";
+import { CURRENCY_META, getCurrencyMeta } from "@/constants/currencies";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useUserPreferences } from "@/hooks/useUserPreferences";
+import { fetchCurrencies, fetchRate } from "@/services/market";
 import { addHistoryItem, rateCacheKey, STORAGE_KEYS } from "@/services/storage";
-import { fetchCurrencies, fetchHistory, fetchRate } from "@/services/market";
 
 const fmtMoney = (value, currency) =>
   new Intl.NumberFormat("pt-BR", {
@@ -55,15 +54,12 @@ export default function HomeScreen() {
   const [to, setTo] = useState("BRL");
   const [amount, setAmount] = useState("1");
   const [rate, setRate] = useState(null);
-  const [period, setPeriod] = useState("7D");
-  const [series, setSeries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [target, setTarget] = useState("from");
   const [query, setQuery] = useState("");
   const rotation = useSharedValue(0);
-  const intervalRef = useRef(null);
 
   const allCodes = useMemo(() => {
     const apiCodes = Object.keys(symbols);
@@ -79,7 +75,6 @@ export default function HomeScreen() {
     });
   }, [allCodes, preferences.favoriteCurrencies]);
 
-  const selectedPeriod = PERIODS.find((item) => item.key === period) ?? PERIODS[1];
   const parsedAmount = Number(String(amount).replace(",", ".")) || 0;
   const converted = rate ? parsedAmount * rate : 0;
   const fromMeta = getCurrencyMeta(from);
@@ -136,31 +131,22 @@ export default function HomeScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
-  const updateSeries = useCallback(async () => {
-    const points = await fetchHistory(from, to, selectedPeriod.days).catch(() => []);
-    setSeries(points);
-  }, [from, to, selectedPeriod.days]);
-
   useEffect(() => {
     loadInitial();
   }, [loadInitial]);
 
   useEffect(() => {
     updateRate();
-    updateSeries();
-  }, [updateRate, updateSeries]);
+  }, [updateRate]);
 
   useEffect(() => {
-    intervalRef.current = setInterval(() => {
-      updateRate();
-      updateSeries();
-    }, 60000);
-    return () => clearInterval(intervalRef.current);
-  }, [updateRate, updateSeries]);
+    const interval = setInterval(updateRate, 60000);
+    return () => clearInterval(interval);
+  }, [updateRate]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([updateRate(), updateSeries(), refreshPreferences()]);
+    await Promise.all([updateRate(), refreshPreferences()]);
     setRefreshing(false);
   };
 
@@ -205,7 +191,7 @@ export default function HomeScreen() {
           <View style={styles.heroTop}>
             <View style={styles.flex}>
               <Text style={[styles.eyebrow, { color: C.muted }]}>Conta internacional</Text>
-              <Text style={[styles.title, { color: C.title }]}>Conversor premium</Text>
+              <Text style={[styles.title, { color: C.title }]}>Coinvert</Text>
               <Text style={[styles.heroText, { color: C.text }]}>
                 {preferences.country} · moeda principal {getCurrencyMeta(preferences.primaryCurrency).flag} {preferences.primaryCurrency}
               </Text>
@@ -261,30 +247,6 @@ export default function HomeScreen() {
             <Ionicons name="receipt-outline" color={C.green} size={18} />
             <Text style={[styles.historyButtonText, { color: C.text }]}>Salvar no histórico</Text>
           </TouchableOpacity>
-        </View>
-
-        <View style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}>
-          <View style={styles.sectionHead}>
-            <Text style={[styles.sectionTitle, { color: C.title }]}>Histórico cambial</Text>
-            <View style={styles.periods}>
-              {PERIODS.map((item) => (
-                <TouchableOpacity key={item.key} onPress={() => setPeriod(item.key)} style={[styles.period, { backgroundColor: period === item.key ? C.green : C.input }]}>
-                  <Text style={{ color: period === item.key ? "#07130B" : C.text, fontWeight: "800" }}>{item.key}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-
-          {series.length >= 2 ? (
-            <LineChart
-              points={series}
-              color={series[series.length - 1].y >= series[0].y ? C.green : C.red}
-              muted={C.muted}
-              grid={C.border}
-            />
-          ) : (
-            <Skeleton C={C} />
-          )}
         </View>
 
         <View style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}>
@@ -371,10 +333,7 @@ const styles = StyleSheet.create({
   historyButtonText: { fontWeight: "900" },
   muted: { fontSize: 13, fontWeight: "700" },
   result: { fontSize: 26, fontWeight: "900" },
-  sectionHead: { gap: 12 },
   sectionTitle: { fontSize: 18, fontWeight: "900" },
-  periods: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  period: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
   chips: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
   chip: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: 999 },
   skeletonLine: { height: 16, borderRadius: 999 },

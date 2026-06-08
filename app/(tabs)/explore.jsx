@@ -17,7 +17,7 @@ import {
 import { ThemeToggle } from "@/components/finance/ThemeToggle";
 import { getCurrencyMeta } from "@/constants/currencies";
 import { useAppTheme } from "@/hooks/useAppTheme";
-import { loadHistory, saveHistory } from "@/services/storage";
+import { clearHistory, loadHistory } from "@/services/storage";
 
 const fmt = (value, currency) =>
   new Intl.NumberFormat("pt-BR", {
@@ -48,18 +48,9 @@ export default function Explore() {
     setRefreshing(false);
   };
 
-  const clearAll = () => {
-    Alert.alert("Limpar histórico", "Deseja remover todas as conversões?", [
-      { text: "Cancelar", style: "cancel" },
-      {
-        text: "Limpar",
-        style: "destructive",
-        onPress: async () => {
-          await saveHistory([]);
-          load();
-        },
-      },
-    ]);
+  const clearAll = async () => {
+    await clearHistory();
+    setItems([]);
   };
 
   const copyItem = async (item) => {

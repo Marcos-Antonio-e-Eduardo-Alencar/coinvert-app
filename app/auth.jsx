@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Image,
   Platform,
   SafeAreaView,
   StyleSheet,
@@ -55,9 +56,7 @@ export default function AuthScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.keyboard}>
         <LinearGradient colors={[C.gradA, C.gradB, C.gradC]} style={styles.hero}>
           <View style={styles.heroTop}>
-            <View style={styles.logo}>
-              <Ionicons name="cash-outline" size={28} color={isDark ? C.green : C.blue} />
-            </View>
+            <Image source={require("@/assets/images/logoapp-transparent.png")} style={styles.logo} resizeMode="contain" />
             <ThemeToggle isDark={isDark} onPress={toggleTheme} C={C} compact />
           </View>
           <Text style={[styles.title, { color: C.title }]}>Coinvert</Text>
@@ -122,9 +121,9 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   keyboard: { flex: 1, justifyContent: "center", padding: 16, gap: 14 },
   hero: { borderRadius: 22, padding: 22, gap: 8 },
-  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  logo: { width: 52, height: 52, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
-  title: { fontSize: 34, fontWeight: "900", marginTop: 12 },
+  heroTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
+  logo: { width: 120, height: 120 },
+  title: { fontSize: 34, fontWeight: "900", marginTop: 4 },
   subtitle: { fontSize: 15, fontWeight: "700", lineHeight: 21 },
   card: { borderWidth: 1, borderRadius: 22, padding: 16, gap: 12 },
   segment: { borderRadius: 16, padding: 4, flexDirection: "row", gap: 4 },
